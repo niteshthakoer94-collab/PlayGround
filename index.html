@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>ROAM // 30</title>
+  <style>
+    :root { --ink:#eef4f3; --lime:#d9ff43; --cyan:#76d8ff; --panel:rgba(8,12,13,.82); }
+    * { box-sizing:border-box; }
+    html,body { width:100%; height:100%; margin:0; overflow:hidden; background:#050707; color:var(--ink); font-family:Inter,Arial,sans-serif; }
+    canvas { position:absolute; inset:0; width:100%; height:100%; display:block; }
+    #hud { position:absolute; inset:0; pointer-events:none; }
+    .topbar { position:absolute; left:22px; right:22px; top:18px; display:flex; justify-content:space-between; align-items:flex-start; }
+    .brand { font-size:14px; letter-spacing:.24em; font-weight:900; }
+    .brand b { color:var(--lime); }
+    .position { text-align:right; text-shadow:0 2px 10px #000; }
+    .position strong { display:block; font-size:38px; line-height:.85; font-style:italic; }
+    .position span { color:#bdc6c4; font-size:11px; letter-spacing:.18em; }
+    .route { position:absolute; left:22px; top:74px; width:180px; }
+    .route-name { font-size:11px; letter-spacing:.18em; color:#cbd3d1; margin-bottom:7px; }
+    .progress { height:3px; background:rgba(255,255,255,.18); overflow:hidden; }
+    .progress i { display:block; height:100%; width:0%; background:var(--lime); box-shadow:0 0 12px var(--lime); }
+    .speedbox { position:absolute; right:28px; bottom:28px; text-align:right; text-shadow:0 2px 12px #000; }
+    .speedbox strong { display:block; font-size:64px; line-height:.78; font-weight:900; font-style:italic; letter-spacing:-.07em; }
+    .speedbox span { font-size:11px; letter-spacing:.25em; color:#cbd3d1; }
+    .gear { display:inline-block; width:28px; height:28px; margin-left:8px; border:1px solid rgba(255,255,255,.35); text-align:center; line-height:26px; font-size:13px; }
+    .bottomleft { position:absolute; left:22px; bottom:24px; display:flex; gap:8px; }
+    .pill { pointer-events:auto; border:1px solid rgba(255,255,255,.25); background:rgba(6,9,9,.72); backdrop-filter:blur(8px); color:white; height:38px; padding:0 14px; border-radius:2px; letter-spacing:.12em; font-size:10px; cursor:pointer; }
+    .pill.active { border-color:var(--lime); color:var(--lime); }
+    .checkpoint { position:absolute; left:50%; top:24%; transform:translateX(-50%); text-align:center; opacity:0; transition:.25s; text-shadow:0 2px 12px #000; }
+    .checkpoint.show { opacity:1; }
+    .checkpoint strong { display:block; color:var(--lime); font-size:28px; letter-spacing:.08em; }
+    .checkpoint span { font-size:11px; letter-spacing:.16em; }
+    #menu { position:absolute; inset:0; z-index:10; display:flex; align-items:center; background:linear-gradient(90deg,rgba(3,6,6,.94) 0%,rgba(3,6,6,.78) 48%,rgba(3,6,6,.12) 100%); transition:.35s; }
+    #menu.hidden { opacity:0; pointer-events:none; }
+    .menu-inner { width:min(520px, calc(100% - 40px)); margin-left:5vw; }
+    .eyebrow { color:var(--lime); letter-spacing:.28em; font-size:11px; }
+    h1 { margin:12px 0 8px; font-size:clamp(48px,8vw,92px); line-height:.82; letter-spacing:-.07em; font-style:italic; }
+    h1 i { color:transparent; -webkit-text-stroke:1px var(--ink); }
+    .subtitle { color:#adb8b5; max-width:430px; line-height:1.6; font-size:13px; }
+    .cards { display:flex; gap:10px; margin:24px 0 16px; }
+    .carcard { width:160px; height:98px; border:1px solid rgba(255,255,255,.16); background:rgba(255,255,255,.035); padding:12px; cursor:pointer; position:relative; }
+    .carcard.selected { border-color:var(--lime); background:rgba(217,255,67,.07); }
+    .carcard small { display:block; color:#98a3a0; letter-spacing:.16em; }
+    .carcard strong { display:block; margin-top:8px; font-size:21px; }
+    .carcard em { position:absolute; right:10px; bottom:8px; color:var(--lime); font-size:9px; }
+    .tuning { display:grid; grid-template-columns:1fr 1fr; gap:9px 14px; margin:16px 0 20px; }
+    .tune label { display:flex; justify-content:space-between; font-size:9px; letter-spacing:.12em; color:#b9c2bf; margin-bottom:7px; }
+    input[type=range] { width:100%; accent-color:var(--lime); height:3px; }
+    .drive { height:50px; border:0; background:var(--lime); color:#0a0d0c; font-weight:950; letter-spacing:.16em; padding:0 28px; cursor:pointer; }
+    .mobile { display:none; position:absolute; z-index:5; bottom:28px; left:20px; right:20px; justify-content:space-between; pointer-events:none; }
+    .wheel { display:grid; grid-template-columns:58px 58px; gap:8px; }
+    .touch { pointer-events:auto; width:58px; height:58px; border-radius:50%; border:1px solid rgba(255,255,255,.32); background:rgba(7,10,10,.58); color:white; backdrop-filter:blur(6px); font-size:20px; }
+    .pedals { display:flex; gap:8px; align-items:flex-end; }
+    .pedals .touch { border-radius:8px; }
+    @media (max-width:760px) { .mobile { display:flex; } .bottomleft { display:none; } .speedbox { right:18px; bottom:108px; } .speedbox strong { font-size:48px; } .topbar { left:14px; right:14px; } .route { left:14px; } #menu { background:rgba(3,6,6,.88); } .menu-inner { margin-left:20px; } .subtitle { max-width:340px; } .cards { margin:16px 0 8px; } .carcard { width:145px; } }
+  </style>
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <div id="hud">
+    <div class="topbar"><div class="brand">ROAM <b>//</b> 30</div><div class="position"><strong id="position">1/1</strong><span>EVENT POSITION</span></div></div>
+    <div class="route"><div class="route-name" id="routeName">BLACKTOP CIRCUIT</div><div class="progress"><i id="progress"></i></div></div>
+    <div class="checkpoint" id="checkpoint"><strong id="cpText">CHECKPOINT</strong><span id="cpDist">0 m</span></div>
+    <div class="bottomleft"><button class="pill active" id="raceBtn">RACE</button><button class="pill" id="garageBtn">GARAGE</button></div>
+    <div class="speedbox"><strong><span id="speed">0</span><i class="gear" id="gear">N</i></strong><span>KM/H</span></div>
+  </div>
+  <div id="menu">
+    <div class="menu-inner">
+      <div class="eyebrow">NIGHT CITY OPEN WORLD</div>
+      <h1>BLACKTOP<br><i>ROAM</i></h1>
+      <div class="subtitle">Wind through the city, chase every checkpoint, and build a machine for the road. No tracks. No limits.</div>
+      <div class="cards">
+        <div class="carcard selected" data-car="e30"><small>1988</small><strong>BMW E30</strong><em>LIGHT</em></div>
+        <div class="carcard" data-car="e39"><small>1998</small><strong>BMW E39</strong><em>V8</em></div>
+      </div>
+      <div class="tuning">
+        <div class="tune"><label>ENGINE <b id="engineVal">2.5 L</b></label><input id="engine" type="range" min="0" max="100" value="52"></div>
+        <div class="tune"><label>RIDE HEIGHT <b id="heightVal">-40</b></label><input id="height" type="range" min="0" max="100" value="55"></div>
+        <div class="tune"><label>CAMBER <b id="camberVal">-1.2°</b></label><input id="camber" type="range" min="0" max="100" value="38"></div>
+        <div class="tune"><label>BOOST <b id="boostVal">STOCK</b></label><input id="boost" type="range" min="0" max="100" value="25"></div>
+      </div>
+      <button class="drive" id="driveBtn">START ENGINE →</button>
+    </div>
+  </div>
+  <div class="mobile"><div class="wheel"><button class="touch" data-key="ArrowLeft">←</button><button class="touch" data-key="ArrowRight">→</button></div><div class="pedals"><button class="touch" data-key="ArrowDown">▼</button><button class="touch" data-key="ArrowUp">▲</button></div></div>
+<script>
+const canvas=document.getElementById('game'), ctx=canvas.getContext('2d');
+let W,H,dpr;
+function resize(){ dpr=Math.min(devicePixelRatio||1,2); W=innerWidth; H=innerHeight; canvas.width=W*dpr; canvas.height=H*dpr; ctx.setTransform(dpr,0,0,dpr,0,0); } addEventListener('resize',resize); resize();
+const keys={}; addEventListener('keydown',e=>{keys[e.key]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.prevent;document.activeElement?.blur()}); addEventListener('keyup',e=>keys[e.key]=false);
+document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key; b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true}); b.addEventListener('pointerup',()=>keys[k]=false); b.addEventListener('pointercancel',()=>keys[k]=false)});
+let carType='e30', tuning={engine:52,height:55,camber:38,boost:25};
+document.querySelectorAll('.carcard').forEach(c=>c.onclick=()=>{document.querySelectorAll('.carcard').forEach(x=>x.classList.remove('selected'));c.classList.add('selected');carType=c.dataset.car});
+[['engine','engineVal',v=> (2.0+v/100*2).toFixed(1)+' L'],['height','heightVal',v=>' -'+Math.round(v*.8)],['camber','camberVal',v=>'-'+(0.2+v/100*2.2).toFixed(1)+'°'],['boost','boostVal',v=>v<35?'STOCK':v<70?'MILD':'BOOST']].forEach(([id,out,fn])=>{const el=document.getElementById(id);el.oninput=()=>{tuning[id]=+el.value;document.getElementById(out).text=textFn=fn(+el.value)}}); // small update fallback
+function textFn(v){return v}
+const elEngine=document.getElementById('engine'), elHeight=document.getElementById('height'), elCamber=document.getElementById('camber'), elBoost=document.getElementById('boost');
+[ [elEngine,'engineVal',v=>(2.0+v/100*2).toFixed(1)+' L'], [elHeight,'heightVal',v=>' -'+Math.round(v*.8)], [elCamber,'camberVal',v=>'-'+(0.2+v/100*2.2).toFixed(1)+'°'], [elBoost,'boostVal',v=>v<35?'STOCK':v<70?'MILD':'BOOST'] ].forEach(([el,oid,fn])=>el.oninput=()=>{document.getElementById(oid).textContent=fn(+el.value);tuning[el.id]=+el.value});
+let menuOpen=true;
+document.getElementById('driveBtn').onclick=()=>{menuOpen=false;document.getElementById('menu').classList.add('hidden')};
+document.getElementById('garageBtn').onclick=()=>{menuOpen=true;document.getElementById('menu').classList.remove('hidden')}; document.getElementById('raceBtn').onclick=()=>document.getElementById('menu').classList.add('hidden');
+let player={x:0,y:0,a:-Math.PI/2,speed:0,drift:0};
+let route=0, checkpoints=[];
+for(let i=0;i<8;i++){const ang=i*.78+.5;checkpoints.push({x:Math.cos(ang)*(520+i*18),y:Math.sin(ang)*(520+i*18),passed:false})}
+let last=performance.now(), distTotal=0, flash=0;
+function roadColor(x,y){const n=Math.sin(x*.013)+Math.cos(y*.017)+Math.sin((x+y)*.009);return n>.75?'#3b4642':'#242b29'}
+function draw(){
+  const now=performance.now(),dt=Math.min(.033,(now-last)/1000);last=now;
+  if(!menuOpen){const throttle=(keys.ArrowUp||keys.w)?1:(keys.ArrowDown||keys.s)?-.55:0;const steer=(keys.ArrowLeft||keys.a?-1:0)+(keys.ArrowRight||keys.d?1:0);const max=carType==='e30'?190:205;const power=(tuning.engine||52)/100*.15+(tuning.boost||25)/100*.08;player.speed+=throttle*(.5+power)*60*dt;player.speed*=Math.pow(.985,dt*60);player.speed=Math.max(-35,Math.min(max,player.speed));const turn=(.38+player.speed/max*.55)*dt*steer*(player.speed>=0?1:-1);player.a+=turn*(.65+Math.abs(player.speed)/180);player.drift+=(Math.abs(turn)*Math.abs(player.speed)*.02-player.drift)*dt*8;player.x+=Math.cos(player.a)*player.speed*dt;player.y+=Math.sin(player.a)*player.speed*dt;}
+  const horizon=H*.43, sunX=W*.76, sunY=horizon-55;
+  ctx.fillStyle='#9db1ad';ctx.fillRect(0,0,W,horizon);ctx.fillStyle='#c7b58c';ctx.beginPath();ctx.arc(sunX,sunY,54,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#687670';ctx.beginPath();ctx.moveTo(0,horizon);for(let x=0;x<=W;x+=50){ctx.lineTo(x,horizon-40-Math.sin(x*.019)*18-Math.sin(x*.053)*9)}ctx.lineTo(W,horizon);ctx.fill();
+  ctx.fillStyle='#58635f';ctx.fillRect(0,horizon,W,H-horizon);
+  const sx=W/2-player.x, sy=horizon-player.y*.42;
+  ctx.save();ctx.translate(W/2,H*.58);ctx.rotate(-player.a-Math.PI/2);ctx.translate(-player.x,-player.y);
+  ctx.fillStyle='#4a5551';ctx.fillRect(-1400,-1400,2800,2800);
+  const grid=180;for(let gx=-1400;gx<1400;gx+=grid)for(let gy=-1400;gy<1400;gy+=grid){ctx.fillStyle=roadColor(gx,gy);ctx.fillRect(gx,gy,grid-4,grid-4)}
+  ctx.fillStyle='#d0d7cf';ctx.globalAlpha=.38;for(let x=-1400;x<1400;x+=180){ctx.fillRect(x,-1400,7,2800)}for(let y=-1400;y<1400;y+=180){ctx.fillRect(-1400,y,2800,7)}ctx.globalAlpha=1;
+  for(let i=0;i<20;i++){const bx=-1000+(i*283)%2000,by=-1000+(i*461)%2000;ctx.fillStyle=i%3?'#202827':'#303936';ctx.fillRect(bx,by,110,70);ctx.fillStyle='#94a7a1';for(let wx=bx+10;wx<bx+100;wx+=25)ctx.fillRect(wx,by+12,12,15)}
+  checkpoints.forEach((cp,i)=>{if(!cp.passed){ctx.save();ctx.translate(cp.x,cp.y);ctx.strokeStyle=i===route?'#d9ff43':'#76d8ff';ctx.lineWidth=5;ctx.beginPath();ctx.arc(0,0,55,0,Math.PI*2);ctx.stroke();ctx.fillStyle='rgba(217,255,67,.12)';ctx.beginPath();ctx.arc(0,0,52,0,Math.PI*2);ctx.fill();ctx.restore()}});
+  ctx.restore();
+  drawSkewedCar();
+  if(!menuOpen){const cp=checkpoints[route];if(cp){const dx=cp.x-player.x,dy=cp.y-player.y,dist=Math.hypot(dx,dy);document.getElementById('cpDist').textContent=Math.round(dist)+' m';if(dist<70){cp.passed=true;route=(route+1)%checkpoints.length;flash=1;document.getElementById('checkpoint').classList.add('show');setTimeout(()=>document.getElementById('checkpoint').classList.remove('show'),1000);if(route===0)distTotal++}}}
+  document.getElementById('speed').textContent=Math.round(Math.abs(player.speed));document.getElementById('gear').textContent=player.speed<1?'N':Math.min(6,Math.max(1,Math.ceil(Math.abs(player.speed)/32)));document.getElementById('progress').style.width=(route/checkpoints.length*100)+'%';
+  requestAnimationFrame(draw);
+}
+function drawSkewedCar(){const cx=W/2,cy=H*.79,scale=Math.min(W,H)/720;ctx.save();ctx.translate(cx,cy);ctx.rotate(player.drift*.06*(player.a));const w=(carType==='e30'?86:98)*scale,h=(carType==='e30'?158:168)*scale;ctx.translate(-w/2,-h/2);ctx.fillStyle='rgba(0,0,0,.38)';ctx.beginPath();ctx.ellipse(w/2,h*.72,w*.62,h*.54,0,0,Math.PI*2);ctx.fill();ctx.fillStyle=carType==='e30'?'#cfd3ce':'#1a2525';roundedRect(ctx,0,0,w,h,9);ctx.fill();ctx.fillStyle='#111918';ctx.beginPath();ctx.moveTo(w*.16,h*.24);ctx.lineTo(w*.84,h*.24);ctx.lineTo(w*.76,h*.58);ctx.lineTo(w*.24,h*.58);ctx.closePath();ctx.fill();ctx.fillStyle='#d9e3dc';ctx.globalAlpha=.4;ctx.beginPath();ctx.moveTo(w*.18,h*.26);ctx.lineTo(w*.82,h*.26);ctx.lineTo(w*.72,h*.38);ctx.lineTo(w*.28,h*.38);ctx.closePath();ctx.fill();ctx.globalAlpha=1;ctx.fillStyle='#e6ff72';ctx.fillRect(w*.12,h*.08,w*.22,5);ctx.fillRect(w*.66,h*.08,w*.22,5);ctx.fillStyle='#171d1c';ctx.fillRect(-w*.04,h*.32, w*.11,h*.38);ctx.fillRect(w*.93,h*.32,w*.11,h*.38);ctx.restore();}
+function roundedRect(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+draw();
+</script>
+</body>
+</html>
